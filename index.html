@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis tareas</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b1437">  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px 16px;
+      background: #0b1437;
+      color: #f1f4ff;
+      color-scheme: dark;
+      font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 17px;
+    }
+    main { max-width: 560px; margin: 0 auto; overflow-x: clip; }
+    h1 { color: #fff1a8; font-weight: 800; font-size: 32px; line-height: 38px; margin: 0 0 12px; }
+
+    .formulario {
+      background: #121c4a;
+      border-radius: 20px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .horas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label, .etiqueta { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #aab4e0; }
+    input[type="text"], input[type="time"], input[type="date"] {
+      width: 100%;
+      font: inherit;
+      font-size: 16px;
+      min-height: 48px;
+      padding: 0 14px;
+      border: 2px solid #2c3a85;
+      border-radius: 12px;
+      background: #1b2766;
+      color: #f1f4ff;
+    }
+    .fila-voz { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .dictar {
+      min-height: 48px; min-width: 48px; padding: 0 14px;
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 2px solid #2c3a85; border-radius: 12px;
+      background: #1b2766; color: #a9dcff; font-size: 15px;
+    }
+    .dictar[hidden] { display: none; }
+    .dictar[aria-pressed="true"] { background: #ffb3c7; color: #0b1437; border-color: #ffb3c7; }
+    .voz-estado { font-size: 14px; font-weight: 700; color: #fff1a8; }
+    .voz-estado:empty { display: none; }
+    input::placeholder { color: #8f9bd0; }
+    input:focus { outline: none; border-color: #a9dcff; }
+    button {
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      min-height: 44px;
+      padding: 0 16px;
+    }
+
+    .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .dia { position: relative; display: block; }
+    .dia input { position: absolute; opacity: 0; pointer-events: none; }
+    .dia span {
+      display: flex; align-items: center; justify-content: center;
+      height: 44px; border-radius: 12px;
+      background: #1b2766; color: #aab4e0; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .dia input:checked + span { background: #b5f0cf; color: #0b1437; }
+    .dia input:focus-visible + span { outline: 2px solid #a9dcff; outline-offset: 2px; }
+
+    #boton-anadir { background: #a9dcff; color: #0b1437; min-height: 48px; font-size: 17px; }
+    #boton-anadir:hover { background: #c4e8ff; }
+
+    #avisos div {
+      background: #fff1a8;
+      color: #0b1437;
+      border-radius: 14px;
+      padding: 8px 8px 8px 14px;
+      min-height: 60px;
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #avisos svg { flex-shrink: 0; }
+    #avisos span { flex: 1; }
+    #avisos button { background: #0b1437; color: #fff1a8; font-size: 14px; }
+
+    #lista-tareas { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+    #lista-tareas li {
+      --color: #a9dcff;
+      background: #121c4a;
+      border-radius: 16px;
+      padding: 10px 10px 10px 4px;
+      min-height: 64px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .marcar {
+      width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+      display: grid; place-items: center;
+      background: transparent; border-radius: 50%;
+    }
+    .marcar:focus-visible { outline: 2px solid var(--color); outline-offset: -2px; }
+    .circulo {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 3px solid var(--color);
+    }
+    li.hecha .circulo { background: var(--color); }
+    .cuerpo { display: block; flex: 1; min-width: 0; cursor: pointer; }
+    .texto { display: block; font-size: 17px; line-height: 21px; font-weight: 800; color: var(--color); word-break: break-word; }
+    li.hecha .texto { text-decoration: line-through; opacity: 0.55; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; font-size: 13px; font-weight: 600; color: #aab4e0; }
+    .chip {
+      min-height: 26px; margin: -3px 0; padding: 0 8px;
+      font-size: 12px; font-weight: 800;
+      background: var(--color); color: #0b1437; border-radius: 6px;
+    }
+    .chip:hover { filter: brightness(1.08); }
+    .chip:focus-visible { outline: 2px solid #f1f4ff; outline-offset: 2px; }
+    .sin-hora {
+      min-height: 28px; margin: -4px 0 -4px -6px; padding: 0 6px;
+      background: transparent; color: #aab4e0; border-radius: 6px;
+      font-size: 13px; font-weight: 600;
+      text-decoration: underline dotted; text-underline-offset: 3px;
+    }
+    .sin-hora:hover { background: #1b2766; }
+    .sin-hora:focus-visible { outline: 2px solid var(--color); }
+    .editor {
+      flex: 0 0 100%;
+      display: grid; gap: 12px;
+      margin-top: 2px; padding: 12px 0 2px 10px;
+      border-top: 1px solid #2c3a85;
+    }
+    .editor .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .editor .guardar-edicion { background: var(--color); color: #0b1437; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; font-size: 13px; font-weight: 600; color: #aab4e0; }
+    .borrar { background: transparent; color: #aab4e0; border: 2px solid #2c3a85; font-size: 14px; padding: 0 12px; }
+    .borrar:hover { background: #1b2766; }
+
+    #lista-tareas li { touch-action: pan-y; }
+    #lista-tareas li.deslizando {
+      user-select: none; -webkit-user-select: none; cursor: grabbing;
+      background: color-mix(in srgb, #8a2c4b calc(var(--p, 0) * 100%), #121c4a);
+    }
+    .deshacer {
+      position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 50;
+      max-width: 528px; margin: 0 auto; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      min-height: 60px; padding: 8px 8px 8px 16px;
+      background: #f1f4ff; color: #0b1437; border-radius: 14px;
+      font-size: 15px; font-weight: 800;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .deshacer[hidden] { display: none; }
+    .deshacer span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .deshacer button { flex-shrink: 0; background: #0b1437; color: #fff1a8; font-size: 15px; }
+    .atras {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 44px; margin: 0 0 4px -8px; padding: 0 14px 0 10px;
+      background: transparent; color: #aab4e0; border-radius: 12px;
+      font-size: 15px; font-weight: 800;
+    }
+    .atras:hover { background: #121c4a; color: #f1f4ff; }
+    .atras:focus-visible { outline: 2px solid #a9dcff; outline-offset: 2px; }
+
+    /* ---------- Bienvenida ---------- */
+    .bv[hidden], .bv [hidden] { display: none !important; }
+    .bv {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 100;
+      background: #0b1437; color: #f1f4ff; overflow-y: auto;
+    }
+    .bv-contenido {
+      position: relative; box-sizing: border-box;
+      max-width: 560px; margin: 0 auto;
+      min-height: 100vh; min-height: 100dvh;
+      padding: 48px 24px 32px;
+      display: flex; flex-direction: column;
+    }
+    .bv button { font-family: inherit; }
+    .bv button:focus-visible { outline: 3px solid #f1f4ff; outline-offset: 3px; }
+    .bv-scrim {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 4;
+      min-height: 0; padding: 0; border: none; border-radius: 0;
+      background: rgba(6, 10, 31, 0.64); cursor: default;
+    }
+    .bv-arriba { position: relative; z-index: 7; display: flex; flex-direction: column; gap: 12px; }
+    .bv-titulo { margin: 0; font-size: 44px; line-height: 48px; font-weight: 800; color: #fff1a8; }
+    .bv-frase { margin: 0; font-size: 19px; line-height: 27px; font-weight: 600; color: #aab4e0; }
+    .bv-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .bv-pill {
+      display: flex; align-items: center; gap: 8px;
+      height: 44px; min-height: 0; padding: 0 14px 0 16px;
+      border: none; border-radius: 999px;
+      font-size: 14px; font-weight: 800; color: #0b1437; background: var(--c);
+    }
+    .bv-pill svg, .bv-agendar svg { transition: transform 0.2s; }
+    .bv-pill.abierto { box-shadow: 0 0 0 3px #f1f4ff; }
+    .bv-pill.abierto svg, .bv-agendar.abierto svg { transform: rotate(180deg); }
+    .bv-centro { position: relative; z-index: 6; flex-grow: 1; min-height: 140px; display: flex; align-items: center; }
+    .bv-agendar {
+      width: 100%; height: 96px; min-height: 0; padding: 0;
+      border: none; border-radius: 24px; background: #a9dcff; color: #0b1437;
+      font-size: 30px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    .bv-agendar.abierto { box-shadow: 0 0 0 4px #f1f4ff; }
+    .bv-panel {
+      position: absolute; left: -8px; right: -8px; top: calc(100% + 8px);
+      box-sizing: border-box; background: #121c4a;
+      border: 2px solid #2c3a85; border-radius: 20px; padding: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      display: flex; flex-direction: column; gap: 2px;
+      animation: despliega 0.22s ease-out; transform-origin: top;
+    }
+    .bv-panel-agendar { top: calc(50% + 56px); }
+    .bv-fila { display: flex; align-items: center; gap: 12px; padding: 9px 12px; }
+    .bv-icono {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; background: var(--c);
+    }
+    .bv-fila b { display: block; font-size: 16px; line-height: 20px; font-weight: 800; color: #f1f4ff; }
+    .bv-fila .bv-texto { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #aab4e0; }
+    .bv-ir {
+      margin-top: 6px; height: 52px; min-height: 0; padding: 0;
+      border: none; border-radius: 14px; background: #a9dcff; color: #0b1437;
+      font-size: 17px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .bv-adelanto { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+    .bv-ad-aviso {
+      align-self: flex-start; max-width: 100%; box-sizing: border-box;
+      display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px;
+      background: #fff1a8; color: #0b1437; border-radius: 14px; font-size: 15px; font-weight: 800;
+    }
+    .bv-ad-card {
+      display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 16px;
+      background: #121c4a; border-radius: 16px;
+    }
+    .bv-ad-circ { width: 24px; height: 24px; box-sizing: border-box; border-radius: 12px; border: 3px solid var(--c); flex-shrink: 0; }
+    .bv-ad-titulo { font-size: 17px; line-height: 21px; font-weight: 800; color: var(--c); }
+    .bv-ad-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+    .bv-ad-chip { font-size: 12px; font-weight: 800; background: var(--c); color: #0b1437; border-radius: 6px; padding: 1px 7px; }
+    .bv-ad-extra { font-size: 13px; font-weight: 600; color: #aab4e0; }
+    .bv-ad-mas { margin: 0; padding-left: 4px; font-size: 13px; font-weight: 600; color: #aab4e0; }
+
+    .bv-fila-btn {
+      width: 100%; min-height: 0; padding: 9px 12px;
+      border: none; border-radius: 14px; background: transparent;
+      color: inherit; text-align: left; font-size: inherit; font-weight: inherit; cursor: pointer;
+    }
+    .bv-fila-btn:hover, .bv-fila-btn[aria-expanded="true"] { background: #1b2766; }
+    .bv-fila-btn .bv-flecha { margin-left: auto; flex-shrink: 0; transition: transform 0.2s; }
+    .bv-fila-btn[aria-expanded="true"] .bv-flecha { transform: rotate(180deg); }
+    .bv-textos { display: block; min-width: 0; }
+    .bv-opciones { display: grid; gap: 12px; padding: 4px 12px 14px; }
+    .bv-colores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .bv-color {
+      width: 44px; height: 44px; min-height: 0; padding: 0;
+      border: 3px solid #121c4a; border-radius: 50%; background: var(--c);
+    }
+    .bv-color[aria-pressed="true"] { box-shadow: 0 0 0 3px #f1f4ff; }
+    .bv-auto {
+      height: 44px; min-height: 0; padding: 0 14px;
+      border: 2px solid #2c3a85; border-radius: 999px; background: transparent;
+      color: #aab4e0; font-size: 14px; font-weight: 800;
+    }
+    .bv-auto[aria-pressed="true"] { background: #a9dcff; border-color: #a9dcff; color: #0b1437; }
+    .bv-mensaje { padding: 0 12px; font-size: 14px; font-weight: 800; color: #fff1a8; }
+    .bv-mensaje:empty { display: none; }
+    .bv-acciones { display: grid; gap: 8px; margin-top: 6px; }
+    .bv-acciones .bv-ir { margin-top: 0; }
+    .bv-ir-sec { background: transparent; color: #aab4e0; border: 2px solid #2c3a85; }
+
+    .bv button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .bv-interruptor {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 44px; padding: 0; background: transparent; border: none;
+      color: #f1f4ff; font-size: 15px; font-weight: 800; text-align: left; cursor: pointer;
+    }
+    .bv-pista {
+      position: relative; flex-shrink: 0; width: 52px; height: 30px; border-radius: 999px;
+      background: #2c3a85; transition: background 0.2s;
+    }
+    .bv-bola {
+      position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+      background: #f1f4ff; transition: transform 0.2s;
+    }
+    .bv-interruptor[aria-checked="true"] .bv-pista { background: #b5f0cf; }
+    .bv-interruptor[aria-checked="true"] .bv-bola { transform: translateX(22px); background: #0b1437; }
+    .bv-ayuda { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #aab4e0; }
+    .bv-demo {
+      display: flex; align-items: center; gap: 10px;
+      min-height: 60px; padding: 8px 8px 8px 14px; border-radius: 14px;
+      background: #fff1a8; color: #0b1437; font-size: 16px; font-weight: 800;
+    }
+    .bv-demo span { flex: 1; }
+    .bv-demo button { background: #0b1437; color: #fff1a8; font-size: 14px; }
+
+    @keyframes despliega {
+      0% { opacity: 0; transform: translateY(-8px) scaleY(0.96); }
+      100% { opacity: 1; transform: none; }
+    }
+
+    /* Adelanto animado con efecto máquina de escribir (ciclo de 18 s) */
+    .tx { display: inline-block; white-space: nowrap; }
+    .tachado { position: relative; }
+    .tachado::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: #b5f0cf; transform-origin: left; }
+    @keyframes caja0 { 0%, 2.7% { opacity: 0; transform: translateY(8px); } 4.4%, 88.9% { opacity: 1; transform: none; } 92.2%, 100% { opacity: 0; transform: none; } }
+    @keyframes caja1 { 0%, 14.4% { opacity: 0; transform: translateY(8px); } 16.1%, 88.9% { opacity: 1; transform: none; } 92.2%, 100% { opacity: 0; transform: none; } }
+    @keyframes caja2 { 0%, 27.8% { opacity: 0; transform: translateY(8px); } 29.4%, 88.9% { opacity: 1; transform: none; } 92.2%, 100% { opacity: 0; transform: none; } }
+    @keyframes caja3 { 0%, 41.1% { opacity: 0; transform: translateY(8px); } 42.8%, 88.9% { opacity: 1; transform: none; } 92.2%, 100% { opacity: 0; transform: none; } }
+    @keyframes tipea0 { 0%, 4.4% { clip-path: inset(0 100% 0 0); } 11.1%, 100% { clip-path: inset(0 0 0 0); } }
+    @keyframes tipea1 { 0%, 16.1% { clip-path: inset(0 100% 0 0); } 22.8%, 100% { clip-path: inset(0 0 0 0); } }
+    @keyframes tipea2 { 0%, 29.4% { clip-path: inset(0 100% 0 0); } 36.1%, 100% { clip-path: inset(0 0 0 0); } }
+    @keyframes tipea3 { 0%, 42.8% { clip-path: inset(0 100% 0 0); } 50.6%, 100% { clip-path: inset(0 0 0 0); } }
+    @keyframes hora1 { 0%, 22.8% { opacity: 0; } 23.9%, 100% { opacity: 1; } }
+    @keyframes hora2 { 0%, 36.1% { opacity: 0; } 37.2%, 100% { opacity: 1; } }
+    @keyframes dias2 { 0%, 37.2% { opacity: 0; } 38.3%, 100% { opacity: 1; } }
+    @keyframes hora3 { 0%, 50.6% { opacity: 0; } 51.7%, 100% { opacity: 1; } }
+    @keyframes tacha { 0%, 61.1% { transform: scaleX(0); } 63.9%, 100% { transform: scaleX(1); } }
+    @keyframes relleno { 0%, 61.1% { background: transparent; } 62.8%, 100% { background: #b5f0cf; } }
+    @keyframes atenua { 0%, 61.1% { opacity: 1; } 63.9%, 100% { opacity: 0.55; } }
+    .an-caja0 { animation: caja0 18s infinite both; }
+    .an-caja1 { animation: caja1 18s infinite both; }
+    .an-caja2 { animation: caja2 18s infinite both; }
+    .an-caja3 { animation: caja3 18s infinite both; }
+    .an-t0 { animation: tipea0 18s steps(25, end) infinite both; }
+    .an-t1 { animation: tipea1 18s steps(17, end) infinite both; }
+    .an-t2 { animation: tipea2 18s steps(15, end) infinite both; }
+    .an-t3 { animation: tipea3 18s steps(19, end) infinite both; }
+    .an-hora1 { animation: hora1 18s infinite both; }
+    .an-hora2 { animation: hora2 18s infinite both; }
+    .an-dias2 { animation: dias2 18s infinite both; }
+    .an-hora3 { animation: hora3 18s infinite both; }
+    .an-tacha::after { animation: tacha 18s infinite both; }
+    .an-relleno { animation: relleno 18s infinite both; }
+    .an-atenua { animation: atenua 18s infinite both; }
+
+    /* Si el móvil pide menos movimiento, se ve todo ya escrito y sin animar */
+    @media (prefers-reduced-motion: reduce) {
+      [class*="an-"], [class*="an-"]::after, .bv-panel { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <section id="bienvenida" class="bv" aria-label="Bienvenida" hidden>
+    <div class="bv-contenido">
+      <button type="button" id="bv-scrim" class="bv-scrim" aria-label="Cerrar el menú" hidden></button>
+
+      <div class="bv-arriba">
+        <h2 class="bv-titulo">Mis tareas</h2>
+        <p class="bv-frase">Apunta lo que tienes que hacer y te avisamos a su hora.</p>
+        <div class="bv-pills">
+          <button type="button" class="bv-pill" data-menu="horas" aria-expanded="false" aria-controls="bv-panel" style="--c: #ffd2a8">Horas y días <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1437" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="bv-pill" data-menu="avisos" aria-expanded="false" aria-controls="bv-panel-avisos" style="--c: #cdbdff">Avisos <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1437" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button type="button" class="bv-pill" data-menu="color" aria-expanded="false" aria-controls="bv-panel" style="--c: #b5f0cf">Un color para cada tarea <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0b1437" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div id="bv-panel" class="bv-panel" role="region" hidden></div>
+        <div id="bv-panel-avisos" class="bv-panel" role="region" aria-label="Avisos" hidden></div>
+      </div>
+
+      <div class="bv-centro">
+        <button type="button" id="bv-agendar" class="bv-agendar" aria-expanded="false" aria-controls="bv-panel-agendar">Agendar ahora <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0b1437" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div id="bv-panel-agendar" class="bv-panel bv-panel-agendar" role="region" aria-label="Agendar ahora" hidden></div>
+      </div>
+
+      <div id="bv-adelanto" class="bv-adelanto" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <main>
+    <button type="button" id="boton-atras" class="atras" aria-label="Volver a la bienvenida">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      Atrás
+    </button>
+    <h1>Mis tareas</h1>
+
+    <div class="formulario">
+      <div class="fila-voz">
+        <input type="text" id="nueva-tarea" placeholder="Escribe una tarea" aria-label="Escribe una tarea">
+        <button type="button" id="boton-dictar" class="dictar" aria-pressed="false" hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span id="texto-dictar">Dictar</span>
+        </button>
+      </div>
+      <div id="voz-estado" class="voz-estado" role="status" aria-live="polite"></div>
+      <label>Fecha (opcional) <input type="date" id="fecha"></label>
+      <div>
+        <div class="etiqueta">Se repite los días (opcional)</div>
+        <div class="dias" id="dias">
+          <label class="dia"><input type="checkbox" value="1"><span>L</span></label>
+          <label class="dia"><input type="checkbox" value="2"><span>M</span></label>
+          <label class="dia"><input type="checkbox" value="3"><span>X</span></label>
+          <label class="dia"><input type="checkbox" value="4"><span>J</span></label>
+          <label class="dia"><input type="checkbox" value="5"><span>V</span></label>
+          <label class="dia"><input type="checkbox" value="6"><span>S</span></label>
+          <label class="dia"><input type="checkbox" value="0"><span>D</span></label>
+        </div>
+      </div>
+      <div class="horas">
+        <label>Hora 1 <input type="time" id="hora1"></label>
+        <label>Hora 2 (opcional) <input type="time" id="hora2"></label>
+      </div>
+      <button id="boton-anadir">Añadir</button>
+    </div>
+
+    <div id="avisos"></div>
+
+    <ul id="lista-tareas"></ul>
+  </main>
+
+  <div id="deshacer" class="deshacer" role="status" hidden>
+    <span id="deshacer-texto"></span>
+    <button type="button" id="boton-deshacer">Deshacer</button>
+  </div>
+
+  <script>
+    var casilla = document.getElementById("nueva-tarea");
+    var boton = document.getElementById("boton-anadir");
+    var lista = document.getElementById("lista-tareas");
+    var hora1 = document.getElementById("hora1");
+    var hora2 = document.getElementById("hora2");
+    var fecha = document.getElementById("fecha");
+    var casillasDias = document.querySelectorAll("#dias input");
+    var LETRAS_DIAS = ["D", "L", "M", "X", "J", "V", "S"];
+
+    // Dictado por voz: el botón "Dictar" escribe en el cuadro lo que dices.
+    // Solo aparece si el navegador sabe escuchar (si no, no se muestra).
+    (function () {
+      var Escucha = window.SpeechRecognition || window.webkitSpeechRecognition;
+      var botonDictar = document.getElementById("boton-dictar");
+      var textoDictar = document.getElementById("texto-dictar");
+      var estado = document.getElementById("voz-estado");
+      if (!Escucha) { return; }
+      botonDictar.hidden = false;
+      var reconocedor = null;
+      var escuchando = false;
+
+      function decir(mensaje) { estado.textContent = mensaje; }
+      function terminar() {
+        escuchando = false;
+        botonDictar.setAttribute("aria-pressed", "false");
+        textoDictar.textContent = "Dictar";
+      }
+
+      botonDictar.addEventListener("click", function () {
+        if (escuchando && reconocedor) { reconocedor.stop(); return; }
+        try {
+          reconocedor = new Escucha();
+          reconocedor.lang = "es-ES";
+          reconocedor.interimResults = false;
+          reconocedor.maxAlternatives = 1;
+          reconocedor.onstart = function () {
+            escuchando = true;
+            botonDictar.setAttribute("aria-pressed", "true");
+            textoDictar.textContent = "Escuchando…";
+            decir("Te escucho. Di la tarea.");
+          };
+          reconocedor.onresult = function (evento) {
+            var dicho = evento.results[0][0].transcript.trim();
+            if (!dicho) { return; }
+            casilla.value = casilla.value.trim() ? casilla.value.trim() + " " + dicho : dicho;
+            decir("Has dicho: " + dicho + ". Pulsa Añadir para guardarla.");
+          };
+          reconocedor.onerror = function (evento) {
+            if (evento.error === "not-allowed" || evento.error === "service-not-allowed") {
+              decir("No tengo permiso para usar el micrófono. Actívalo en los ajustes del navegador.");
+            } else if (evento.error === "no-speech") {
+              decir("No he oído nada. Pulsa Dictar e inténtalo otra vez.");
+            } else if (evento.error !== "aborted") {
+              decir("No he podido escucharte. Inténtalo otra vez o escribe la tarea.");
+            }
+          };
+          reconocedor.onend = terminar;
+          reconocedor.start();
+        } catch (error) {
+          terminar();
+          decir("No he podido activar el micrófono. Puedes escribir la tarea.");
+        }
+      });
+    })();
+    // Colores pastel: cada tarea recibe uno al crearse y lo conserva
+    var PALETA = ["#ffb3c7", "#ffd2a8", "#b5f0cf", "#a9dcff", "#cdbdff"];
+    var ICONO_CAMPANA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b1437" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+
+    // Ajustes de los avisos (se cambian desde el menú "Avisos" de la bienvenida)
+    var ajustes = { pantalla: true, insistir: false };
+    try {
+      var ajustesGuardados = localStorage.getItem("ajustes-avisos");
+      if (ajustesGuardados) {
+        var leidos = JSON.parse(ajustesGuardados);
+        ajustes.pantalla = leidos.pantalla !== false;
+        ajustes.insistir = leidos.insistir === true;
+      }
+    } catch (error) {
+      ajustes = { pantalla: true, insistir: false };
+    }
+
+    function guardarAjustes() {
+      try {
+        localStorage.setItem("ajustes-avisos", JSON.stringify(ajustes));
+      } catch (error) {
+        // Si el navegador no deja guardar, los ajustes valen solo mientras la página esté abierta
+      }
+    }
+
+    var tareas = [];
+
+    // Al abrir la página, recupera las tareas guardadas
+    try {
+      var guardadas = localStorage.getItem("mis-tareas");
+      if (guardadas) {
+        // Si hay tareas antiguas (solo texto), las convierte al formato nuevo
+        tareas = JSON.parse(guardadas).map(function (t) {
+          if (typeof t === "string") {
+            t = { texto: t, hecha: false };
+          }
+          if (!t.horas) {
+            t.horas = [];
+          }
+          if (!t.fecha) {
+            t.fecha = "";
+          }
+          if (!t.dias) {
+            t.dias = [];
+          }
+          if (!t.avisadas) {
+            t.avisadas = [];
+          }
+          return t;
+        });
+      }
+    } catch (error) {
+      tareas = [];
+    }
+
+    function guardar() {
+      try {
+        localStorage.setItem("mis-tareas", JSON.stringify(tareas));
+      } catch (error) {
+        // Si el navegador no deja guardar, la app sigue funcionando
+      }
+    }
+
+    // Elige el color pastel que menos se esté usando, para que no se repitan
+    function elegirColor() {
+      var usos = PALETA.map(function () { return 0; });
+      tareas.forEach(function (t) {
+        if (typeof t.color === "number") {
+          usos[t.color % PALETA.length]++;
+        }
+      });
+      return usos.indexOf(Math.min.apply(null, usos));
+    }
+
+    // Las tareas guardadas antes de existir los colores reciben el suyo ahora
+    var recoloreadas = false;
+    tareas.forEach(function (t) {
+      if (typeof t.color !== "number") {
+        t.color = elegirColor();
+        recoloreadas = true;
+      }
+    });
+    if (recoloreadas) {
+      guardar();
+    }
+
+    function fechaDeHoy() {
+      var ahora = new Date();
+      return ahora.getFullYear() + "-" + dosCifras(ahora.getMonth() + 1) +
+             "-" + dosCifras(ahora.getDate());
+    }
+
+    // Muestra los días en orden de lunes a domingo, por ejemplo "L J"
+    function textoDias(dias) {
+      return [1, 2, 3, 4, 5, 6, 0].filter(function (d) {
+        return dias.indexOf(d) !== -1;
+      }).map(function (d) {
+        return LETRAS_DIAS[d];
+      }).join(" ");
+    }
+
+    // Las tareas que se repiten vuelven a quedar sin tachar al día siguiente
+    function reiniciarRepetidas() {
+      var cambio = false;
+      tareas.forEach(function (tarea) {
+        if (tarea.dias.length > 0 && tarea.hecha && tarea.hechaEl !== fechaDeHoy()) {
+          tarea.hecha = false;
+          tarea.hechaEl = "";
+          cambio = true;
+        }
+      });
+      return cambio;
+    }
+
+    // Primera hora de la tarea; las que no tienen hora se ponen al final
+    function primeraHora(tarea) {
+      if (tarea.horas.length === 0) {
+        return "99:99";
+      }
+      return tarea.horas.slice().sort()[0];
+    }
+
+    // Dibuja la lista entera, ordenada por hora
+    function mostrarTodas() {
+      lista.innerHTML = "";
+      tareas.slice().sort(function (a, b) {
+        var ha = primeraHora(a);
+        var hb = primeraHora(b);
+        return ha < hb ? -1 : ha > hb ? 1 : 0;
+      }).forEach(mostrarTarea);
+    }
+
+    // Convierte "2026-12-10" en "10 dic"
+    function textoFecha(f) {
+      var p = f.split("-");
+      var dia = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      return dia.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+    }
+
+    // Pequeño formulario para ponerle fecha, días y horas a una tarea
+    function abrirEditor(tarea, elemento) {
+      var abierto = elemento.querySelector(".editor");
+      if (abierto) {
+        abierto.remove();
+        return;
+      }
+
+      var editor = document.createElement("div");
+      editor.className = "editor";
+
+      var etiquetaFecha = document.createElement("label");
+      etiquetaFecha.textContent = "Fecha (opcional)";
+      var campoFecha = document.createElement("input");
+      campoFecha.type = "date";
+      campoFecha.value = tarea.fecha;
+      etiquetaFecha.appendChild(campoFecha);
+
+      var bloqueDias = document.createElement("div");
+      var etiquetaDias = document.createElement("div");
+      etiquetaDias.className = "etiqueta";
+      etiquetaDias.textContent = "Se repite los días (opcional)";
+      var filaDias = document.createElement("div");
+      filaDias.className = "dias";
+      var casillas = [];
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+        var dia = document.createElement("label");
+        dia.className = "dia";
+        var casilla = document.createElement("input");
+        casilla.type = "checkbox";
+        casilla.value = d;
+        casilla.checked = tarea.dias.indexOf(d) !== -1;
+        casillas.push(casilla);
+        var letra = document.createElement("span");
+        letra.textContent = LETRAS_DIAS[d];
+        dia.appendChild(casilla);
+        dia.appendChild(letra);
+        filaDias.appendChild(dia);
+      });
+      bloqueDias.appendChild(etiquetaDias);
+      bloqueDias.appendChild(filaDias);
+
+      var filaHoras = document.createElement("div");
+      filaHoras.className = "horas";
+      var etiquetaH1 = document.createElement("label");
+      etiquetaH1.textContent = "Hora 1";
+      var campoH1 = document.createElement("input");
+      campoH1.type = "time";
+      var horasActuales = tarea.horas.slice().sort();
+      campoH1.value = horasActuales[0] || "";
+      etiquetaH1.appendChild(campoH1);
+      var etiquetaH2 = document.createElement("label");
+      etiquetaH2.textContent = "Hora 2 (opcional)";
+      var campoH2 = document.createElement("input");
+      campoH2.type = "time";
+      campoH2.value = horasActuales[1] || "";
+      etiquetaH2.appendChild(campoH2);
+      filaHoras.appendChild(etiquetaH1);
+      filaHoras.appendChild(etiquetaH2);
+
+      var acciones = document.createElement("div");
+      acciones.className = "acciones";
+      var guardarEdicion = document.createElement("button");
+      guardarEdicion.type = "button";
+      guardarEdicion.className = "guardar-edicion";
+      guardarEdicion.textContent = "Guardar";
+      var cancelar = document.createElement("button");
+      cancelar.type = "button";
+      cancelar.className = "borrar";
+      cancelar.textContent = "Cancelar";
+      acciones.appendChild(guardarEdicion);
+      acciones.appendChild(cancelar);
+
+      cancelar.addEventListener("click", function () {
+        editor.remove();
+      });
+      guardarEdicion.addEventListener("click", function () {
+        var horas = [campoH1.value, campoH2.value].filter(function (h) {
+          return h !== "";
+        });
+        tarea.horas = horas;
+        tarea.fecha = campoFecha.value;
+        tarea.dias = casillas.filter(function (c) {
+          return c.checked;
+        }).map(function (c) {
+          return Number(c.value);
+        });
+        pedirPermiso(horas);
+        guardar();
+        mostrarTodas();
+        revisarHoras();
+      });
+
+      editor.appendChild(etiquetaFecha);
+      editor.appendChild(bloqueDias);
+      editor.appendChild(filaHoras);
+      editor.appendChild(acciones);
+      elemento.appendChild(editor);
+      if (tarea.horas.length === 0) {
+        campoH1.focus();
+      }
+    }
+
+    // ---- Borrar con "Deshacer" ----
+    var cajaDeshacer = document.getElementById("deshacer");
+    var textoDeshacer = document.getElementById("deshacer-texto");
+    var ultimaBorrada = null;
+    var temporizadorDeshacer = null;
+
+    function ocultarDeshacer() {
+      cajaDeshacer.hidden = true;
+      ultimaBorrada = null;
+      clearTimeout(temporizadorDeshacer);
+    }
+
+    function borrarTarea(tarea) {
+      var posicion = tareas.indexOf(tarea);
+      if (posicion === -1) {
+        return;
+      }
+      tareas.splice(posicion, 1);
+      guardar();
+      mostrarTodas();
+
+      // Solo se puede deshacer la última tarea borrada, durante 6 segundos
+      ultimaBorrada = { tarea: tarea, posicion: posicion };
+      var nombre = tarea.texto.length > 24 ? tarea.texto.slice(0, 23) + "…" : tarea.texto;
+      textoDeshacer.textContent = "Tarea borrada: " + nombre;
+      cajaDeshacer.hidden = false;
+      clearTimeout(temporizadorDeshacer);
+      temporizadorDeshacer = setTimeout(ocultarDeshacer, 6000);
+    }
+
+    document.getElementById("boton-deshacer").addEventListener("click", function () {
+      if (ultimaBorrada) {
+        tareas.splice(Math.min(ultimaBorrada.posicion, tareas.length), 0, ultimaBorrada.tarea);
+        guardar();
+        mostrarTodas();
+      }
+      ocultarDeshacer();
+    });
+
+    // ---- Deslizar una tarea hacia un lado para borrarla ----
+    function activarDeslizar(elemento, alBorrar) {
+      var inicioX = 0;
+      var inicioY = 0;
+      var desplazamiento = 0;
+      var ancho = 0;
+      var activo = false;
+      var arrastrando = false;
+      var movido = false;
+      var idPuntero = null;
+
+      function volverASuSitio() {
+        elemento.style.transition = "transform 0.2s, opacity 0.2s";
+        elemento.style.transform = "";
+        elemento.style.opacity = "";
+        elemento.style.removeProperty("--p");
+        setTimeout(function () {
+          elemento.classList.remove("deslizando");
+          elemento.style.transition = "";
+        }, 220);
+      }
+
+      elemento.addEventListener("pointerdown", function (evento) {
+        if (evento.pointerType === "mouse" && evento.button !== 0) {
+          return;
+        }
+        if (evento.target.closest(".editor")) {
+          return;
+        }
+        activo = true;
+        arrastrando = false;
+        movido = false;
+        desplazamiento = 0;
+        inicioX = evento.clientX;
+        inicioY = evento.clientY;
+        ancho = elemento.offsetWidth;
+        idPuntero = evento.pointerId;
+      });
+
+      elemento.addEventListener("pointermove", function (evento) {
+        if (!activo || evento.pointerId !== idPuntero) {
+          return;
+        }
+        var mx = evento.clientX - inicioX;
+        var my = evento.clientY - inicioY;
+        if (!arrastrando) {
+          // Si el gesto es más vertical, es un desplazamiento normal de la página
+          if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) {
+            activo = false;
+            return;
+          }
+          if (Math.abs(mx) < 8) {
+            return;
+          }
+          arrastrando = true;
+          elemento.setPointerCapture(evento.pointerId);
+          elemento.classList.add("deslizando");
+        }
+        desplazamiento = mx;
+        var avance = Math.min(Math.abs(mx) / (ancho * 0.45), 1);
+        elemento.style.transform = "translateX(" + mx + "px)";
+        elemento.style.opacity = String(1 - avance * 0.4);
+        elemento.style.setProperty("--p", avance);
+      });
+
+      function soltar(cancelado) {
+        if (!activo) {
+          return;
+        }
+        activo = false;
+        if (!arrastrando) {
+          return;
+        }
+        arrastrando = false;
+        movido = true;
+        if (!cancelado && Math.abs(desplazamiento) > ancho * 0.45) {
+          var sentido = desplazamiento > 0 ? 1 : -1;
+          elemento.style.transition = "transform 0.2s, opacity 0.2s";
+          elemento.style.transform = "translateX(" + sentido * ancho * 1.1 + "px)";
+          elemento.style.opacity = "0";
+          setTimeout(alBorrar, 200);
+        } else {
+          volverASuSitio();
+        }
+      }
+      elemento.addEventListener("pointerup", function () { soltar(false); });
+      elemento.addEventListener("pointercancel", function () { soltar(true); });
+
+      // Después de arrastrar no se debe contar como un toque (no tacha la tarea)
+      elemento.addEventListener("click", function (evento) {
+        if (movido) {
+          evento.stopPropagation();
+          evento.preventDefault();
+          movido = false;
+        }
+      }, true);
+    }
+
+    function mostrarTarea(tarea) {
+      var elemento = document.createElement("li");
+      elemento.style.setProperty("--color", PALETA[tarea.color % PALETA.length]);
+      if (tarea.hecha) {
+        elemento.classList.add("hecha");
+      }
+
+      function alternarHecha() {
+        tarea.hecha = !tarea.hecha;
+        tarea.hechaEl = tarea.hecha ? fechaDeHoy() : "";
+        elemento.classList.toggle("hecha");
+        marcar.setAttribute("aria-pressed", tarea.hecha ? "true" : "false");
+        guardar();
+      }
+
+      // Circulito: botón para tachar / destachar
+      var marcar = document.createElement("button");
+      marcar.type = "button";
+      marcar.className = "marcar";
+      marcar.setAttribute("aria-label", "Marcar como hecha: " + tarea.texto);
+      marcar.setAttribute("aria-pressed", tarea.hecha ? "true" : "false");
+      marcar.addEventListener("click", alternarHecha);
+      var circulo = document.createElement("span");
+      circulo.className = "circulo";
+      circulo.setAttribute("aria-hidden", "true");
+      marcar.appendChild(circulo);
+
+      // Texto y hora: también se puede pulsar para tachar, salvo el botón "Sin hora"
+      var cuerpo = document.createElement("div");
+      cuerpo.className = "cuerpo";
+      cuerpo.addEventListener("click", function (evento) {
+        if (evento.target.closest(".sin-hora, .chip")) {
+          return;
+        }
+        alternarHecha();
+      });
+
+      var texto = document.createElement("span");
+      texto.className = "texto";
+      texto.textContent = tarea.texto;
+
+      var meta = document.createElement("div");
+      meta.className = "meta";
+      if (tarea.horas.length > 0) {
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "chip";
+        chip.textContent = tarea.horas.slice().sort().join(" y ");
+        chip.setAttribute("aria-label", "Cambiar la hora de " + tarea.texto);
+        chip.addEventListener("click", function () {
+          abrirEditor(tarea, elemento);
+        });
+        meta.appendChild(chip);
+      }
+      var extras = [];
+      if (tarea.fecha) {
+        extras.push(textoFecha(tarea.fecha));
+      }
+      if (tarea.dias.length > 0) {
+        extras.push(textoDias(tarea.dias));
+      }
+      if (extras.length > 0) {
+        var extra = document.createElement("span");
+        extra.textContent = extras.join(" · ");
+        meta.appendChild(extra);
+      }
+      if (tarea.horas.length === 0) {
+        if (extras.length > 0) {
+          var punto = document.createElement("span");
+          punto.textContent = "·";
+          meta.appendChild(punto);
+        }
+        var sinHora = document.createElement("button");
+        sinHora.type = "button";
+        sinHora.className = "sin-hora";
+        sinHora.textContent = "Sin hora";
+        sinHora.setAttribute("aria-label", "Sin hora: añadir hora y día a " + tarea.texto);
+        sinHora.addEventListener("click", function () {
+          abrirEditor(tarea, elemento);
+        });
+        meta.appendChild(sinHora);
+      }
+
+      cuerpo.appendChild(texto);
+      cuerpo.appendChild(meta);
+
+      var borrar = document.createElement("button");
+      borrar.type = "button";
+      borrar.className = "borrar";
+      borrar.textContent = "Borrar";
+      borrar.addEventListener("click", function () {
+        borrarTarea(tarea);
+      });
+
+      activarDeslizar(elemento, function () {
+        borrarTarea(tarea);
+      });
+
+      elemento.appendChild(marcar);
+      elemento.appendChild(cuerpo);
+      elemento.appendChild(borrar);
+      lista.appendChild(elemento);
+    }
+
+    if (reiniciarRepetidas()) {
+      guardar();
+    }
+    mostrarTodas();
+
+    // ---- Avisos ----
+    var avisos = document.getElementById("avisos");
+
+    function dosCifras(n) {
+      return (n < 10 ? "0" : "") + n;
+    }
+
+    // Pide permiso para notificaciones la primera vez que pones una hora
+    function pedirPermiso(horas) {
+      if (horas.length > 0 && "Notification" in window &&
+          Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }
+
+    function mostrarAviso(tarea, hora) {
+      if (ajustes.pantalla) {
+        mostrarRecuadro(tarea, hora);
+      }
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification("Recordatorio", { body: hora + " — " + tarea.texto });
+        }
+      } catch (error) {
+        // Algunos navegadores de móvil no dejan crear notificaciones así
+      }
+    }
+
+    function mostrarRecuadro(tarea, hora) {
+      var caja = document.createElement("div");
+      caja.innerHTML = ICONO_CAMPANA;
+      var mensaje = document.createElement("span");
+      mensaje.textContent = hora + " — " + tarea.texto;
+      caja.appendChild(mensaje);
+      var cerrar = document.createElement("button");
+      cerrar.textContent = "Entendido";
+      cerrar.addEventListener("click", function () {
+        caja.remove();
+      });
+      caja.appendChild(cerrar);
+      avisos.appendChild(caja);
+    }
+
+    function revisarHoras() {
+      var ahora = new Date();
+      var hoy = ahora.getFullYear() + "-" + dosCifras(ahora.getMonth() + 1) +
+                "-" + dosCifras(ahora.getDate());
+      var minutosAhora = ahora.getHours() * 60 + ahora.getMinutes();
+      var cambio = false;
+
+      // Si pasó la medianoche, destacha las tareas que se repiten
+      if (reiniciarRepetidas()) {
+        mostrarTodas();
+        cambio = true;
+      }
+
+      tareas.forEach(function (tarea) {
+        if (tarea.hecha) {
+          return;
+        }
+        // Si la tarea tiene fecha, solo avisa ese día
+        if (tarea.fecha && tarea.fecha !== hoy) {
+          return;
+        }
+        // Si la tarea tiene días de la semana, solo avisa esos días
+        if (tarea.dias.length > 0 && tarea.dias.indexOf(ahora.getDay()) === -1) {
+          return;
+        }
+        tarea.horas.forEach(function (hora) {
+          var partes = hora.split(":");
+          var minutosHora = Number(partes[0]) * 60 + Number(partes[1]);
+          var retraso = minutosAhora - minutosHora;
+          // Avisa si la hora ya llegó (hace menos de 10 minutos) y no se avisó ya
+          var llego = retraso >= 0 && retraso < 10;
+          // Con "Insistir", vuelve a avisar a los 5 minutos
+          var tramo = ajustes.insistir ? Math.floor(retraso / 5) : 0;
+          var marca = hoy + " " + hora + (tramo > 0 ? "#" + tramo : "");
+          if (llego && tarea.avisadas.indexOf(marca) === -1) {
+            tarea.avisadas.push(marca);
+            cambio = true;
+            mostrarAviso(tarea, hora);
+          }
+        });
+      });
+
+      if (cambio) {
+        guardar();
+      }
+    }
+
+    revisarHoras();
+    setInterval(revisarHoras, 15000);
+
+    // Crea una tarea nueva (la usan el formulario y el menú "Agendar ahora")
+    function agregarTarea(texto, horas, fechaTexto, dias, color) {
+      var tarea = {
+        texto: texto,
+        hecha: false,
+        horas: horas,
+        fecha: fechaTexto,
+        dias: dias,
+        avisadas: [],
+        color: typeof color === "number" ? color : elegirColor()
+      };
+      pedirPermiso(horas);
+      tareas.push(tarea);
+      guardar();
+      mostrarTodas();
+    }
+
+    boton.addEventListener("click", function () {
+      var texto = casilla.value.trim();
+      if (texto === "") {
+        return;
+      }
+      var horas = [hora1.value, hora2.value].filter(function (h) {
+        return h !== "";
+      });
+      var dias = [];
+      casillasDias.forEach(function (c) {
+        if (c.checked) {
+          dias.push(Number(c.value));
+        }
+      });
+      agregarTarea(texto, horas, fecha.value, dias);
+      casilla.value = "";
+      hora1.value = "";
+      hora2.value = "";
+      fecha.value = "";
+      casillasDias.forEach(function (c) {
+        c.checked = false;
+      });
+    });
+  </script>
+
+  <script>
+    // ---- Bienvenida: se muestra solo la primera vez ----
+    (function () {
+      var bienvenida = document.getElementById("bienvenida");
+      var principal = document.querySelector("main");
+      var scrim = document.getElementById("bv-scrim");
+      var panel = document.getElementById("bv-panel");
+      var panelAgendar = document.getElementById("bv-panel-agendar");
+      var botonAgendar = document.getElementById("bv-agendar");
+      var pills = Array.prototype.slice.call(document.querySelectorAll(".bv-pill"));
+      var menuAbierto = "";
+
+      // Iconos: cada uno es un único trazo (textos fijos, escritos aquí)
+      var ICONOS = {
+        reloj: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2",
+        calendario: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4",
+        calendarioOk: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4M9 15l2 2 4-4",
+        repetir: "M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3",
+        campana: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
+        movil: "M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+        gota: "M12 2.7S5 10 5 14.5a7 7 0 0 0 14 0C19 10 12 2.7 12 2.7z",
+        ok: "M20 6L9 17l-5-5",
+        puntos: "M8 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM16 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5zM12 13.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z",
+        lapiz: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+        flecha: "M5 12h14M13 6l6 6-6 6",
+        chevron: "M6 9l6 6 6-6"
+      };
+
+      var MENUS = {
+        horas: { titulo: "Horas y días", color: "#ffd2a8", items: [
+          ["calendario", "Elegir una fecha", "Para una tarea de un día concreto."],
+          ["repetir", "Repetir por días", "Marca L M X J V S D y se repite cada semana."],
+          ["reloj", "Una o dos horas", "Cada tarea puede avisarte a dos horas."]
+        ] },
+        avisos: { titulo: "Avisos", color: "#cdbdff", items: [
+          ["campana", "Aviso en pantalla", "Un recuadro amarillo cuando llega la hora."],
+          ["movil", "Notificación", "También en el navegador, si lo permites."],
+          ["calendarioOk", "Una vez al día", "Cada hora avisa una sola vez al día."]
+        ] },
+        color: { titulo: "Un color para cada tarea", color: "#b5f0cf", items: [
+          ["gota", "Un color por tarea", "Cada tarea recibe su color pastel al crearla."],
+          ["puntos", "Cinco colores", "Se reparten para que no se repitan seguidos."],
+          ["ok", "Tachar", "El circulito se rellena al marcarla como hecha."]
+        ] }
+      };
+
+      function crearIcono(nombre, ancho) {
+        var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        svg.setAttribute("width", ancho);
+        svg.setAttribute("height", ancho);
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "#0b1437");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("stroke-linejoin", "round");
+        svg.setAttribute("aria-hidden", "true");
+        var trazo = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        trazo.setAttribute("d", ICONOS[nombre]);
+        svg.appendChild(trazo);
+        return svg;
+      }
+
+      function rellenar(contenedor, id) {
+        var menu = MENUS[id];
+        contenedor.innerHTML = "";
+        contenedor.setAttribute("aria-label", menu.titulo);
+        menu.items.forEach(function (item) {
+          var fila = document.createElement("div");
+          fila.className = "bv-fila";
+          fila.style.setProperty("--c", menu.color);
+          var icono = document.createElement("span");
+          icono.className = "bv-icono";
+          icono.appendChild(crearIcono(item[0], 22));
+          var textos = document.createElement("div");
+          var titulo = document.createElement("b");
+          titulo.textContent = item[1];
+          var texto = document.createElement("span");
+          texto.className = "bv-texto";
+          texto.textContent = item[2];
+          textos.appendChild(titulo);
+          textos.appendChild(texto);
+          fila.appendChild(icono);
+          fila.appendChild(textos);
+          contenedor.appendChild(fila);
+        });
+      }
+
+      function pintar() {
+        var enPills = menuAbierto === "horas" || menuAbierto === "avisos" || menuAbierto === "color";
+        pills.forEach(function (b) {
+          var abierto = b.getAttribute("data-menu") === menuAbierto;
+          b.setAttribute("aria-expanded", abierto ? "true" : "false");
+          b.classList.toggle("abierto", abierto);
+        });
+        botonAgendar.setAttribute("aria-expanded", menuAbierto === "agendar" ? "true" : "false");
+        botonAgendar.classList.toggle("abierto", menuAbierto === "agendar");
+
+        panel.hidden = !enPills || menuAbierto === "avisos";
+        if (enPills && menuAbierto !== "avisos") {
+          rellenar(panel, menuAbierto);
+        }
+        panelAvisos.hidden = menuAbierto !== "avisos";
+        if (menuAbierto === "avisos") {
+          if (!avisosConstruido) {
+            construirAvisos();
+          } else {
+            actualizarAvisos();
+          }
+        }
+        panelAgendar.hidden = menuAbierto !== "agendar";
+        if (menuAbierto === "agendar" && !agendarConstruido) {
+          construirAgendar();
+        }
+        scrim.hidden = menuAbierto === "";
+      }
+
+      // ---- Adelanto de la bienvenida: tus tareas agendadas que aún no has hecho ----
+      function acortar(texto, maximo) {
+        return texto.length > maximo ? texto.slice(0, maximo - 1) + "…" : texto;
+      }
+
+      // Escribe el texto letra a letra (el número de pasos es el de letras)
+      function tipeado(elemento, clase, texto) {
+        elemento.className = "tx " + clase;
+        elemento.style.animationTimingFunction = "steps(" + Math.max(texto.length, 1) + ", end)";
+        elemento.textContent = texto;
+        return elemento;
+      }
+
+      function pintarAdelanto() {
+        var contenedor = document.getElementById("bv-adelanto");
+        contenedor.innerHTML = "";
+        var hoy = fechaDeHoy();
+
+        // Agendada = tiene hora, fecha o días de la semana; pendiente = sin tachar
+        var pendientes = tareas.filter(function (t) {
+          return !t.hecha && (t.horas.length > 0 || t.fecha || t.dias.length > 0);
+        }).sort(function (a, b) {
+          var ka = (a.fecha || hoy) + " " + primeraHora(a);
+          var kb = (b.fecha || hoy) + " " + primeraHora(b);
+          return ka < kb ? -1 : ka > kb ? 1 : 0;
+        });
+
+        if (pendientes.length === 0) {
+          var vacia = nuevo("div", "bv-ad-card an-caja1");
+          vacia.style.setProperty("--c", "#a9dcff");
+          var cuerpoVacio = nuevo("div");
+          var tituloVacio = nuevo("div", "bv-ad-titulo");
+          tituloVacio.appendChild(tipeado(nuevo("span"), "an-t1", "Sin tareas pendientes"));
+          var metaVacia = nuevo("div", "bv-ad-meta an-hora1");
+          var ayudaVacia = nuevo("span", "bv-ad-extra");
+          ayudaVacia.textContent = "Pulsa Agendar ahora para empezar";
+          metaVacia.appendChild(ayudaVacia);
+          cuerpoVacio.appendChild(tituloVacio);
+          cuerpoVacio.appendChild(metaVacia);
+          vacia.appendChild(nuevo("span", "bv-ad-circ"));
+          vacia.appendChild(cuerpoVacio);
+          contenedor.appendChild(vacia);
+          return;
+        }
+
+        // Aviso amarillo: la primera tarea pendiente que tenga hora
+        var conHora = pendientes.filter(function (t) {
+          return t.horas.length > 0;
+        })[0];
+        if (conHora) {
+          var aviso = nuevo("div", "bv-ad-aviso an-caja0");
+          aviso.appendChild(crearIcono("campana", 20));
+          aviso.appendChild(tipeado(nuevo("span"), "an-t0",
+            acortar(conHora.horas.slice().sort()[0] + " — " + conHora.texto, 28)));
+          contenedor.appendChild(aviso);
+        }
+
+        var margenes = ["0 40px 0 0", "0 0 0 40px", "0 16px 0 0"];
+        pendientes.slice(0, 3).forEach(function (t, i) {
+          var k = i + 1;
+          var tarjeta = nuevo("div", "bv-ad-card an-caja" + k);
+          tarjeta.style.setProperty("--c", PALETA[t.color % PALETA.length]);
+          tarjeta.style.margin = margenes[i];
+          var cuerpo = nuevo("div");
+          var titulo = nuevo("div", "bv-ad-titulo");
+          titulo.appendChild(tipeado(nuevo("span"), "an-t" + k, acortar(t.texto, 26)));
+          var meta = nuevo("div", "bv-ad-meta an-hora" + k);
+          if (t.horas.length > 0) {
+            var chip = nuevo("span", "bv-ad-chip");
+            chip.textContent = t.horas.slice().sort().join(" y ");
+            meta.appendChild(chip);
+          }
+          var extras = [];
+          if (t.fecha) {
+            extras.push(textoFecha(t.fecha));
+          }
+          if (t.dias.length > 0) {
+            extras.push(textoDias(t.dias));
+          }
+          if (extras.length > 0) {
+            var extra = nuevo("span", "bv-ad-extra");
+            extra.textContent = extras.join(" · ");
+            meta.appendChild(extra);
+          }
+          cuerpo.appendChild(titulo);
+          cuerpo.appendChild(meta);
+          tarjeta.appendChild(nuevo("span", "bv-ad-circ"));
+          tarjeta.appendChild(cuerpo);
+          contenedor.appendChild(tarjeta);
+        });
+
+        if (pendientes.length > 3) {
+          var mas = nuevo("p", "bv-ad-mas");
+          mas.textContent = "+ " + (pendientes.length - 3) + " más en Mis tareas";
+          contenedor.appendChild(mas);
+        }
+      }
+
+      // ---- Menú "Avisos": ajustes que funcionan ----
+      var panelAvisos = document.getElementById("bv-panel-avisos");
+      var avisosConstruido = false;
+      var seccionesAvisos = [];
+      var ctrl = {};
+
+      function estadoNotificaciones() {
+        if (!("Notification" in window)) {
+          return "nodisponible";
+        }
+        return Notification.permission;
+      }
+
+      function actualizarAvisos() {
+        var notif = estadoNotificaciones();
+        var textoNotif = {
+          granted: "Permitidas",
+          denied: "Bloqueadas por el navegador",
+          "default": "Aún sin permiso",
+          nodisponible: "No disponibles aquí"
+        }[notif] || "Aún sin permiso";
+
+        ctrl.interruptor.setAttribute("aria-checked", ajustes.pantalla ? "true" : "false");
+        ctrl.interruptorTexto.textContent = ajustes.pantalla
+          ? "Mostrar el recuadro amarillo"
+          : "El recuadro amarillo está desactivado";
+        ctrl.avisoCuidado.hidden = ajustes.pantalla || notif === "granted";
+
+        ctrl.permitir.disabled = notif === "granted" || notif === "denied" || notif === "nodisponible";
+        ctrl.probarNotif.disabled = notif !== "granted";
+        ctrl.notifAyuda.textContent = {
+          granted: "Listo: el navegador te enseñará una notificación a la hora de cada tarea.",
+          denied: "Las has bloqueado. Para activarlas, cámbialo en los ajustes de este sitio en tu navegador.",
+          "default": "Pulsa \"Permitir notificaciones\" y acepta la pregunta del navegador.",
+          nodisponible: "Este navegador no permite notificaciones aquí. El recuadro amarillo sí funcionará."
+        }[notif];
+
+        ctrl.unaVez.setAttribute("aria-pressed", ajustes.insistir ? "false" : "true");
+        ctrl.insistir.setAttribute("aria-pressed", ajustes.insistir ? "true" : "false");
+
+        seccionesAvisos.forEach(function (sec) {
+          if (sec.id === "pantalla") {
+            sec.ayudaEl.textContent = ajustes.pantalla ? "Activado" : "Desactivado";
+          } else if (sec.id === "notif") {
+            sec.ayudaEl.textContent = textoNotif;
+          } else if (sec.id === "veces") {
+            sec.ayudaEl.textContent = ajustes.insistir ? "Insiste a los 5 minutos" : "Una sola vez";
+          }
+        });
+      }
+
+      function alternarSeccionAvisos(id) {
+        seccionesAvisos.forEach(function (sec) {
+          var abrir = sec.id === id && sec.boton.getAttribute("aria-expanded") !== "true";
+          sec.boton.setAttribute("aria-expanded", abrir ? "true" : "false");
+          sec.cuerpo.hidden = !abrir;
+          if (abrir) {
+            sec.cuerpo.scrollIntoView({ block: "nearest" });
+          }
+        });
+      }
+
+      function construirAvisos() {
+        avisosConstruido = true;
+        panelAvisos.innerHTML = "";
+
+        // 1) Aviso en pantalla
+        ctrl.interruptor = nuevo("button", "bv-interruptor");
+        ctrl.interruptor.type = "button";
+        ctrl.interruptor.setAttribute("role", "switch");
+        var pista = nuevo("span", "bv-pista");
+        pista.appendChild(nuevo("span", "bv-bola"));
+        ctrl.interruptorTexto = nuevo("span");
+        ctrl.interruptor.appendChild(pista);
+        ctrl.interruptor.appendChild(ctrl.interruptorTexto);
+        ctrl.interruptor.addEventListener("click", function () {
+          ajustes.pantalla = !ajustes.pantalla;
+          guardarAjustes();
+          actualizarAvisos();
+        });
+        ctrl.avisoCuidado = nuevo("p", "bv-ayuda");
+        ctrl.avisoCuidado.textContent = "Ojo: sin el recuadro y sin notificaciones permitidas, no recibirás ningún aviso.";
+        ctrl.avisoCuidado.hidden = true;
+        ctrl.probarAviso = nuevo("button", "bv-auto");
+        ctrl.probarAviso.type = "button";
+        ctrl.probarAviso.textContent = "Probar aviso";
+        ctrl.demo = nuevo("div", "bv-demo");
+        ctrl.demo.setAttribute("role", "status");
+        ctrl.demo.hidden = true;
+        ctrl.probarAviso.addEventListener("click", function () {
+          ctrl.demo.innerHTML = "";
+          var campana = crearIcono("campana", 22);
+          var mensaje = nuevo("span");
+          mensaje.textContent = "08:00 — Aviso de prueba";
+          var entendido = nuevo("button");
+          entendido.type = "button";
+          entendido.textContent = "Entendido";
+          entendido.addEventListener("click", function () {
+            ctrl.demo.hidden = true;
+            ctrl.probarAviso.focus();
+          });
+          ctrl.demo.appendChild(campana);
+          ctrl.demo.appendChild(mensaje);
+          ctrl.demo.appendChild(entendido);
+          ctrl.demo.hidden = false;
+        });
+        var filaProbar = nuevo("div", "bv-colores");
+        filaProbar.appendChild(ctrl.probarAviso);
+
+        // 2) Notificación
+        ctrl.notifAyuda = nuevo("p", "bv-ayuda");
+        ctrl.permitir = nuevo("button", "bv-auto");
+        ctrl.permitir.type = "button";
+        ctrl.permitir.textContent = "Permitir notificaciones";
+        ctrl.permitir.addEventListener("click", function () {
+          try {
+            var respuesta = Notification.requestPermission(actualizarAvisos);
+            if (respuesta && respuesta.then) {
+              respuesta.then(actualizarAvisos);
+            }
+          } catch (error) {
+            actualizarAvisos();
+          }
+        });
+        ctrl.probarNotif = nuevo("button", "bv-auto");
+        ctrl.probarNotif.type = "button";
+        ctrl.probarNotif.textContent = "Probar notificación";
+        ctrl.probarNotif.addEventListener("click", function () {
+          try {
+            new Notification("Recordatorio", { body: "Así te avisaré a la hora de cada tarea." });
+          } catch (error) {
+            ctrl.notifAyuda.textContent = "Tu navegador no ha dejado mostrar la notificación de prueba. El recuadro amarillo sí funcionará.";
+          }
+        });
+        var filaNotif = nuevo("div", "bv-colores");
+        filaNotif.appendChild(ctrl.permitir);
+        filaNotif.appendChild(ctrl.probarNotif);
+
+        // 3) Cuántas veces
+        ctrl.unaVez = nuevo("button", "bv-auto");
+        ctrl.unaVez.type = "button";
+        ctrl.unaVez.textContent = "Una sola vez";
+        ctrl.unaVez.addEventListener("click", function () {
+          ajustes.insistir = false;
+          guardarAjustes();
+          actualizarAvisos();
+        });
+        ctrl.insistir = nuevo("button", "bv-auto");
+        ctrl.insistir.type = "button";
+        ctrl.insistir.textContent = "Insistir a los 5 minutos";
+        ctrl.insistir.addEventListener("click", function () {
+          ajustes.insistir = true;
+          guardarAjustes();
+          actualizarAvisos();
+        });
+        var filaVeces = nuevo("div", "bv-colores");
+        filaVeces.appendChild(ctrl.unaVez);
+        filaVeces.appendChild(ctrl.insistir);
+        var vecesAyuda = nuevo("p", "bv-ayuda");
+        vecesAyuda.textContent = "Una sola vez: cada hora avisa una vez al día. Insistir: si no has tachado la tarea, vuelve a avisar 5 minutos después de la hora.";
+
+        var definiciones = [
+          { id: "pantalla", icono: "campana", titulo: "Aviso en pantalla", ayuda: "Un recuadro amarillo cuando llega la hora.",
+            contenido: [ctrl.interruptor, ctrl.avisoCuidado, filaProbar, ctrl.demo] },
+          { id: "notif", icono: "movil", titulo: "Notificación", ayuda: "También en el navegador, si lo permites.",
+            contenido: [ctrl.notifAyuda, filaNotif] },
+          { id: "veces", icono: "calendarioOk", titulo: "Una vez al día", ayuda: "Cada hora avisa una sola vez al día.",
+            contenido: [filaVeces, vecesAyuda] }
+        ];
+        seccionesAvisos = [];
+        definiciones.forEach(function (def) {
+          var boton = nuevo("button", "bv-fila bv-fila-btn");
+          boton.type = "button";
+          boton.style.setProperty("--c", "#cdbdff");
+          boton.setAttribute("aria-expanded", "false");
+          boton.setAttribute("aria-controls", "bv-av-" + def.id);
+          var icono = nuevo("span", "bv-icono");
+          icono.appendChild(crearIcono(def.icono, 22));
+          var textos = nuevo("span", "bv-textos");
+          var titulo = nuevo("b");
+          titulo.textContent = def.titulo;
+          var ayudaEl = nuevo("span", "bv-texto");
+          textos.appendChild(titulo);
+          textos.appendChild(ayudaEl);
+          var flecha = crearIcono("chevron", 20);
+          flecha.setAttribute("stroke", "#aab4e0");
+          flecha.setAttribute("class", "bv-flecha");
+          boton.appendChild(icono);
+          boton.appendChild(textos);
+          boton.appendChild(flecha);
+
+          var cuerpo = nuevo("div", "bv-opciones");
+          cuerpo.id = "bv-av-" + def.id;
+          cuerpo.hidden = true;
+          def.contenido.forEach(function (el) {
+            cuerpo.appendChild(el);
+          });
+
+          boton.addEventListener("click", function () {
+            alternarSeccionAvisos(def.id);
+          });
+          seccionesAvisos.push({ id: def.id, boton: boton, cuerpo: cuerpo, ayudaEl: ayudaEl });
+          panelAvisos.appendChild(boton);
+          panelAvisos.appendChild(cuerpo);
+        });
+
+        actualizarAvisos();
+      }
+
+      // ---- Menú "Agendar ahora": formulario por secciones ----
+      var agendarConstruido = false;
+      var secciones = [];
+      var campos = {};
+      var colorElegido = null;
+      var botonesColor = [];
+      var botonAuto = null;
+      var mensajeAgendar = null;
+      var NOMBRES_COLOR = ["Rosa", "Melocotón", "Menta", "Celeste", "Lila"];
+
+      function nuevo(etiqueta, clase) {
+        var el = document.createElement(etiqueta);
+        if (clase) {
+          el.className = clase;
+        }
+        return el;
+      }
+
+      function entrada(tipo) {
+        var input = nuevo("input");
+        input.type = tipo;
+        return input;
+      }
+
+      function campoConEtiqueta(textoEtiqueta, input) {
+        var etiqueta = nuevo("label");
+        etiqueta.appendChild(document.createTextNode(textoEtiqueta));
+        etiqueta.appendChild(input);
+        return etiqueta;
+      }
+
+      function recortar(texto) {
+        return texto.length > 28 ? texto.slice(0, 27) + "…" : texto;
+      }
+
+      function diasMarcados() {
+        return campos.dias.filter(function (c) {
+          return c.checked;
+        }).map(function (c) {
+          return Number(c.value);
+        });
+      }
+
+      function horasPuestas() {
+        return [campos.h1.value, campos.h2.value].filter(function (h) {
+          return h !== "";
+        }).sort();
+      }
+
+      // Debajo del nombre de cada fila se ve lo que ya has elegido
+      function actualizarResumen() {
+        var partesFecha = [];
+        if (campos.fecha.value) {
+          partesFecha.push(textoFecha(campos.fecha.value));
+        }
+        var dias = diasMarcados();
+        if (dias.length > 0) {
+          partesFecha.push(textoDias(dias));
+        }
+        secciones.forEach(function (sec) {
+          var resumen = "";
+          if (sec.id === "texto") {
+            resumen = recortar(campos.texto.value.trim());
+          } else if (sec.id === "fecha") {
+            resumen = partesFecha.join(" · ");
+          } else if (sec.id === "hora") {
+            resumen = horasPuestas().join(" y ");
+          } else if (sec.id === "color") {
+            resumen = colorElegido === null ? "" : NOMBRES_COLOR[colorElegido];
+          }
+          sec.ayudaEl.textContent = resumen !== "" ? resumen : sec.ayuda;
+        });
+        botonesColor.forEach(function (b, i) {
+          b.setAttribute("aria-pressed", colorElegido === i ? "true" : "false");
+        });
+        botonAuto.setAttribute("aria-pressed", colorElegido === null ? "true" : "false");
+      }
+
+      function abrirSeccion(id, enfocar) {
+        secciones.forEach(function (sec) {
+          var abierta = sec.id === id;
+          sec.boton.setAttribute("aria-expanded", abierta ? "true" : "false");
+          sec.cuerpo.hidden = !abierta;
+          if (abierta) {
+            sec.cuerpo.scrollIntoView({ block: "nearest" });
+            if (enfocar) {
+              enfocar.focus();
+            }
+          }
+        });
+      }
+
+      function alternarSeccion(id, enfocar) {
+        var yaAbierta = false;
+        secciones.forEach(function (sec) {
+          if (sec.id === id && sec.boton.getAttribute("aria-expanded") === "true") {
+            yaAbierta = true;
+          }
+        });
+        abrirSeccion(yaAbierta ? "" : id, yaAbierta ? null : enfocar);
+      }
+
+      function reiniciarAgendar() {
+        campos.texto.value = "";
+        campos.fecha.value = "";
+        campos.h1.value = "";
+        campos.h2.value = "";
+        campos.dias.forEach(function (c) {
+          c.checked = false;
+        });
+        colorElegido = null;
+        mensajeAgendar.textContent = "";
+        abrirSeccion("", null);
+        actualizarResumen();
+      }
+
+      function agendar() {
+        var texto = campos.texto.value.trim();
+        if (texto === "") {
+          mensajeAgendar.textContent = "Escribe primero la tarea.";
+          abrirSeccion("texto", campos.texto);
+          return;
+        }
+        agregarTarea(texto, horasPuestas(), campos.fecha.value, diasMarcados(), colorElegido);
+        reiniciarAgendar();
+        entrar();
+      }
+
+      function construirAgendar() {
+        agendarConstruido = true;
+        panelAgendar.innerHTML = "";
+
+        // Campos
+        campos.texto = entrada("text");
+        campos.texto.placeholder = "Escribe una tarea";
+        campos.fecha = entrada("date");
+        campos.h1 = entrada("time");
+        campos.h2 = entrada("time");
+        campos.dias = [];
+
+        var filaDias = nuevo("div", "dias");
+        [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+          var dia = nuevo("label", "dia");
+          var casilla = entrada("checkbox");
+          casilla.value = d;
+          casilla.addEventListener("change", actualizarResumen);
+          campos.dias.push(casilla);
+          var letra = nuevo("span");
+          letra.textContent = ["D", "L", "M", "X", "J", "V", "S"][d];
+          dia.appendChild(casilla);
+          dia.appendChild(letra);
+          filaDias.appendChild(dia);
+        });
+        var bloqueDias = nuevo("div");
+        var etiquetaDias = nuevo("div", "etiqueta");
+        etiquetaDias.textContent = "Se repite los días (opcional)";
+        bloqueDias.appendChild(etiquetaDias);
+        bloqueDias.appendChild(filaDias);
+
+        var filaHoras = nuevo("div", "horas");
+        filaHoras.appendChild(campoConEtiqueta("Hora 1", campos.h1));
+        filaHoras.appendChild(campoConEtiqueta("Hora 2 (opcional)", campos.h2));
+
+        var filaColores = nuevo("div", "bv-colores");
+        botonAuto = nuevo("button", "bv-auto");
+        botonAuto.type = "button";
+        botonAuto.textContent = "Automático";
+        botonAuto.addEventListener("click", function () {
+          colorElegido = null;
+          actualizarResumen();
+        });
+        filaColores.appendChild(botonAuto);
+        PALETA.forEach(function (color, i) {
+          var b = nuevo("button", "bv-color");
+          b.type = "button";
+          b.style.setProperty("--c", color);
+          b.setAttribute("aria-label", NOMBRES_COLOR[i]);
+          b.addEventListener("click", function () {
+            colorElegido = i;
+            actualizarResumen();
+          });
+          botonesColor.push(b);
+          filaColores.appendChild(b);
+        });
+
+        ["input", "change"].forEach(function (nombre) {
+          campos.texto.addEventListener(nombre, function () {
+            mensajeAgendar.textContent = "";
+            actualizarResumen();
+          });
+          campos.fecha.addEventListener(nombre, actualizarResumen);
+          campos.h1.addEventListener(nombre, actualizarResumen);
+          campos.h2.addEventListener(nombre, actualizarResumen);
+        });
+        campos.texto.addEventListener("keydown", function (evento) {
+          if (evento.key === "Enter") {
+            agendar();
+          }
+        });
+
+        // Filas desplegables
+        var definiciones = [
+          { id: "texto", icono: "lapiz", titulo: "Escribir la tarea", ayuda: "Cuéntale qué tienes que hacer.",
+            contenido: [campoConEtiqueta("Tarea", campos.texto)], enfocar: campos.texto },
+          { id: "fecha", icono: "calendario", titulo: "Fecha y días", ayuda: "Un día concreto o los días que se repite.",
+            contenido: [campoConEtiqueta("Fecha (opcional)", campos.fecha), bloqueDias], enfocar: null },
+          { id: "hora", icono: "reloj", titulo: "Poner la hora", ayuda: "Una o dos horas; puedes dejarla para después.",
+            contenido: [filaHoras], enfocar: null },
+          { id: "color", icono: "gota", titulo: "Su color", ayuda: "Se elige solo: uno pastel para cada tarea.",
+            contenido: [filaColores], enfocar: null }
+        ];
+        secciones = [];
+        definiciones.forEach(function (def) {
+          var boton = nuevo("button", "bv-fila bv-fila-btn");
+          boton.type = "button";
+          boton.style.setProperty("--c", "#a9dcff");
+          boton.setAttribute("aria-expanded", "false");
+          boton.setAttribute("aria-controls", "bv-sec-" + def.id);
+          var icono = nuevo("span", "bv-icono");
+          icono.appendChild(crearIcono(def.icono, 22));
+          var textos = nuevo("span", "bv-textos");
+          var titulo = nuevo("b");
+          titulo.textContent = def.titulo;
+          var ayudaEl = nuevo("span", "bv-texto");
+          ayudaEl.textContent = def.ayuda;
+          textos.appendChild(titulo);
+          textos.appendChild(ayudaEl);
+          var flecha = crearIcono("chevron", 20);
+          flecha.setAttribute("stroke", "#aab4e0");
+          flecha.setAttribute("class", "bv-flecha");
+          boton.appendChild(icono);
+          boton.appendChild(textos);
+          boton.appendChild(flecha);
+
+          var cuerpo = nuevo("div", "bv-opciones");
+          cuerpo.id = "bv-sec-" + def.id;
+          cuerpo.hidden = true;
+          def.contenido.forEach(function (el) {
+            cuerpo.appendChild(el);
+          });
+
+          boton.addEventListener("click", function () {
+            alternarSeccion(def.id, def.enfocar);
+          });
+          secciones.push({ id: def.id, boton: boton, cuerpo: cuerpo, ayuda: def.ayuda, ayudaEl: ayudaEl });
+          panelAgendar.appendChild(boton);
+          panelAgendar.appendChild(cuerpo);
+        });
+
+        mensajeAgendar = nuevo("div", "bv-mensaje");
+        mensajeAgendar.setAttribute("role", "status");
+        panelAgendar.appendChild(mensajeAgendar);
+
+        // Botones finales
+        var acciones = nuevo("div", "bv-acciones");
+        var botonAgendarTarea = nuevo("button", "bv-ir bv-agendar-tarea");
+        botonAgendarTarea.type = "button";
+        botonAgendarTarea.appendChild(document.createTextNode("Agendar tarea"));
+        botonAgendarTarea.appendChild(crearIcono("ok", 20));
+        botonAgendarTarea.addEventListener("click", agendar);
+        var botonIr = nuevo("button", "bv-ir bv-ir-sec");
+        botonIr.type = "button";
+        botonIr.appendChild(document.createTextNode("Ir a mis tareas"));
+        var flechaIr = crearIcono("flecha", 20);
+        flechaIr.setAttribute("stroke", "#aab4e0");
+        botonIr.appendChild(flechaIr);
+        botonIr.addEventListener("click", entrar);
+        acciones.appendChild(botonAgendarTarea);
+        acciones.appendChild(botonIr);
+        panelAgendar.appendChild(acciones);
+
+        actualizarResumen();
+      }
+
+      function alternar(id) {
+        menuAbierto = menuAbierto === id ? "" : id;
+        pintar();
+      }
+
+      function entrar() {
+        try {
+          localStorage.setItem("bienvenida-vista", "1");
+        } catch (error) {
+          // Si el navegador no deja guardar, la bienvenida volverá a salir
+        }
+        menuAbierto = "";
+        pintar();
+        bienvenida.hidden = true;
+        principal.removeAttribute("inert");
+        window.scrollTo(0, 0);
+      }
+
+      pills.forEach(function (b) {
+        b.addEventListener("click", function () {
+          alternar(b.getAttribute("data-menu"));
+        });
+      });
+      botonAgendar.addEventListener("click", function () {
+        alternar("agendar");
+      });
+      scrim.addEventListener("click", function () {
+        menuAbierto = "";
+        pintar();
+      });
+      document.addEventListener("keydown", function (evento) {
+        if (evento.key === "Escape" && !bienvenida.hidden && menuAbierto !== "") {
+          menuAbierto = "";
+          pintar();
+        }
+      });
+
+      // Botón "Atrás" de Mis tareas: vuelve a la bienvenida
+      function volver() {
+        menuAbierto = "";
+        pintar();
+        pintarAdelanto();
+        bienvenida.hidden = false;
+        principal.setAttribute("inert", "");
+        bienvenida.scrollTop = 0;
+        botonAgendar.focus({ preventScroll: true });
+      }
+      document.getElementById("boton-atras").addEventListener("click", volver);
+
+      var yaVista = false;
+      try {
+        yaVista = localStorage.getItem("bienvenida-vista") === "1";
+      } catch (error) {
+        yaVista = false;
+      }
+      pintarAdelanto();
+      if (!yaVista) {
+        bienvenida.hidden = false;
+        principal.setAttribute("inert", "");
+      }
+    })();
+  </script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./service-worker.js")
+        .then(function () {
+          console.log("Mis tareas: aplicación preparada");
+        })
+        .catch(function (error) {
+          console.error("Error al registrar la aplicación:", error);
+        });
+    });
+  }
+</script>
+</body>
+</html>
